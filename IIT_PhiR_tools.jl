@@ -33,10 +33,13 @@ function varphiR(X,tau,s1,s2)
     MIc2 = IMf(XX2[1:end-tau,:],XX1[1+tau:end,:])
     MI2 = IMf(XX2[1:end-tau,:],XX2[1+tau:end,:])
     
+    # MMI double redundancy: minimum over all four (present part, future part) pairs
+    Ired = minimum([MI1,MIc1,MIc2,MI2])
+
     if Ka>0
-        vphi = (MI - MI1 - MI2 + minimum([MIc1,MIc2]))/Ka
+        vphi = (MI - MI1 - MI2 + Ired)/Ka
     else
-        vphi = (MI - MI1 - MI2 + minimum([MIc1,MIc2]))/1e-5 
+        vphi = (MI - MI1 - MI2 + Ired)/1e-5
     end
     
     return vphi
@@ -71,7 +74,8 @@ function Computs_Caus!(Computs::Array{Float64,1},XX1::Array{Int32,2},XX2::Array{
     Computs[6] = IMf(XX2[1:end-tau,:],XX1[1+tau:end,:])
     Computs[7] = IMf(XX2[1:end-tau,:],XX2[1+tau:end,:])
 
-    Computs[8] = MI - Computs[4] - Computs[7] + minimum([Computs[5],Computs[6]]) 
+    # MMI double redundancy: minimum over all four (present part, future part) pairs
+    Computs[8] = MI - Computs[4] - Computs[7] + minimum(Computs[4:7])
     
     if Computs[3]>0
         append!(varphiR,Computs[8]/Computs[3])
@@ -83,12 +87,17 @@ function Computs_Caus!(Computs::Array{Float64,1},XX1::Array{Int32,2},XX2::Array{
 end
 
 function MinIJ(X1::Array{Int32},X2::Array{Int32},tau::Int32)
-    
-    I1 = IMf(X1[1:end-tau,:],X2[tau+1:end,:])
-    I2 = IMf(X2[1:end-tau,:],X1[tau+1:end,:])
-    
-    return minimum([I1,I2])
+
+    # MMI double redundancy of the node {1}{2} -> {1}{2}:
+    # minimum over all four (present part, future part) pairs, self terms included
+    I11 = IMf(X1[1:end-tau,:],X1[tau+1:end,:])
+    I12 = IMf(X1[1:end-tau,:],X2[tau+1:end,:])
+    I21 = IMf(X2[1:end-tau,:],X1[tau+1:end,:])
+    I22 = IMf(X2[1:end-tau,:],X2[tau+1:end,:])
+
+    return minimum([I11,I12,I21,I22])
 end
+
 
 function MinI(X1::Array{Int32},X2::Array{Int32},X::Array{Int32},tau::Int32)
     
@@ -237,4 +246,3 @@ function PHIID_parallel_Atoms!(X::Array{Int32,2},tau::Int32,fileX::String)
     return nothing
 
 end
-
